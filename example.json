@@ -1,0 +1,8 @@
+{
+  "action": "attendance",
+  "params": {
+    "lesson_id": 1,
+    "student_id": 102,
+    "status": "Отсутствовал"
+  }
+}

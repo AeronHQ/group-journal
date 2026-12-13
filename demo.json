@@ -1,0 +1,19 @@
+{
+  "students": [
+    {"id": 101, "name": "Алина Морозова"},
+    {"id": 102, "name": "Илья Орлов"},
+    {"id": 103, "name": "Денис Соколов"}
+  ],
+  "lessons": [
+    {
+      "id": 1, "date": "2026-11-23", "time": "09:00",
+      "subject": "Базы данных", "homework": null
+    },
+    {
+      "id": 2, "date": "2026-11-24", "time": "10:40",
+      "subject": "Программирование", "homework": null
+    }
+  ],
+  "marks": [],
+  "notifications": []
+}
