@@ -1,6 +1,10 @@
-journal.json
-journal.lock
-journal.tmp
 __pycache__/
 *.py[cod]
 .venv/
+journal.json
+journal.lock
+journal.tmp
+book.json
+book.lock
+book.tmp
+Para.exe

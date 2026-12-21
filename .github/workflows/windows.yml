@@ -1,0 +1,45 @@
+name: Windows desktop tests
+on:
+  push:
+    branches: [desktop]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run tests
+        run: python -X utf8 -m unittest discover -s tests -v
+      - name: Build and smoke-test portable distribution
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          python windows/build.py
+          if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+          7z x -y -otest-release Para.exe
+          if ($LASTEXITCODE -ne 0) { throw "Unpack failed" }
+          $root = (Get-ChildItem -Recurse test-release -Filter Window.exe | Select-Object -First 1).Directory.FullName
+          Push-Location "$root\app"
+          & "..\python\python.exe" -B -X utf8 -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw "Portable runtime tests failed" }
+          Pop-Location
+          $p = Start-Process .\Para.exe -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 40; $i++) {
+              Start-Sleep -Seconds 1
+              $win = Get-Process Window -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+              if ($win -and (Test-Path "$env:LOCALAPPDATA\ParaJournal\book.json")) { $ready = $true; break }
+            }
+            if (!$ready) { throw "Journal window did not start" }
+            $win.CloseMainWindow()
+          } finally {
+            if (!$p.WaitForExit(15000)) {$p.Kill($true)}
+          }

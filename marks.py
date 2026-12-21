@@ -45,3 +45,28 @@ class Marks:
         row["submission"] = status
         row["grade"] = grade
         return row
+
+    def send_answer(self, lesson_id, student_id, text):
+        """Студент может отправить ответ, но не может поставить себе оценку."""
+        lesson = self.schedule.get_lesson(lesson_id)
+        if not lesson['homework']:
+            raise ValueError("У занятия нет задания.")
+        if not isinstance(text, str) or not text.strip() or len(text) > 4000:
+            raise ValueError("Введите ответ длиной от 1 до 4000 символов.")
+        row = self._record(lesson_id, student_id)
+        if row['submission'] == "Сдано":
+            raise ValueError("Преподаватель уже принял работу.")
+        row.update(answer=text.strip(), submission="На проверке", grade=None)
+        self.notices.set_message(lesson_id, student_id, "review", None)
+
+    def review(self, lesson_id, student_id, status, grade, comment):
+        """Фиксируем решение преподавателя и сообщаем его студенту."""
+        if not isinstance(comment, str) or len(comment) > 800:
+            raise ValueError("Сократите комментарий до 800 символов.")
+        row = self.set_homework_result(lesson_id, student_id, status, grade)
+        row['comment'] = comment.strip()
+        title = self.schedule.get_lesson(lesson_id)['subject']
+        result = 'Работа принята' if status == 'Сдано' else 'Работа не принята'
+        if grade:
+            result += f'. Оценка {grade}'
+        self.notices.set_message(lesson_id, student_id, "review", f"{title}. {result}. {comment.strip()}")
